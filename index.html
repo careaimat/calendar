@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#0B1020" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='5' width='26' height='24' rx='6' fill='%23101830' stroke='%23DFF4FF' stroke-width='2'/%3E%3Cpath d='M3 12h26' stroke='%233CA685' stroke-width='2'/%3E%3Ccircle cx='11' cy='19' r='2.5' fill='%233CA685'/%3E%3Ccircle cx='21' cy='19' r='2.5' fill='%23DFF4FF'/%3E%3C/svg%3E" />
+<title>Our Calendar</title>
+<style>
+  :root {
+    --bg: #0B1020;
+    --surface: rgba(16, 23, 46, 0.64);
+    --surface-hover: rgba(23, 33, 64, 0.78);
+    --modal: rgba(13, 19, 40, 0.95);
+    --border: rgba(214, 224, 255, 0.16);
+    --border-hover: rgba(214, 234, 255, 0.42);
+    --text: #F4F7FF;
+    --muted: rgba(226, 234, 255, 0.68);
+    --accent: #F0A8E8;
+    --accent-soft: rgba(240, 168, 232, 0.18);
+    --accent-2: #8CD6FF;
+    --hehe-bg: linear-gradient(135deg, rgba(16, 74, 58, 0.88), rgba(17, 42, 82, 0.88));
+    --hehe-surface: rgba(17, 68, 56, 0.56);
+    --hehe-border: #3CA685;
+    --hehe-text: #D4F7EA;
+    --hehe-dot: #2F9475;
+    --sultan-bg: linear-gradient(135deg, rgba(176, 226, 255, 0.30), rgba(244, 251, 255, 0.24));
+    --sultan-surface: rgba(204, 236, 255, 0.22);
+    --sultan-border: #DFF4FF;
+    --sultan-text: #F5FBFF;
+    --sultan-dot: #E6F6FF;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+    overflow-x: hidden;
+  }
+
+  .ambient-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 16% 18%, rgba(47, 148, 117, 0.19) 0%, transparent 44%),
+      radial-gradient(circle at 84% 16%, rgba(140, 214, 255, 0.18) 0%, transparent 45%),
+      radial-gradient(circle at 52% 88%, rgba(180, 130, 210, 0.15) 0%, transparent 50%),
+      linear-gradient(160deg, #070B18 0%, #0D142B 52%, #131B38 100%);
+  }
+
+  .app-shell {
+    position: relative;
+    z-index: 2;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 20px 32px;
+  }
+
+  .board {
+    width: 100%;
+    max-width: 960px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* Top Bar */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 0 4px;
+  }
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand h1 {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: clamp(23px, 3vw, 29px);
+    font-weight: 700;
+    letter-spacing: 0.2px;
+  }
+  .brand-sub {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .legend-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    border: 1px solid transparent;
+  }
+  .legend-pill.is-hehe {
+    background: var(--hehe-surface);
+    border-color: var(--hehe-border);
+    color: var(--hehe-text);
+  }
+  .legend-pill.is-sultan {
+    background: var(--sultan-surface);
+    border-color: var(--sultan-border);
+    color: var(--sultan-text);
+  }
+  .legend-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+  .legend-pill.is-hehe .legend-dot { background: var(--hehe-dot); }
+  .legend-pill.is-sultan .legend-dot { background: var(--sultan-dot); }
+
+  .sync-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  }
+  .sync-btn:hover {
+    background: var(--surface-hover);
+    border-color: var(--border-hover);
+    transform: translateY(-1px);
+  }
+  .sync-btn svg {
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .sync-btn:hover svg,
+  .sync-btn.is-spinning svg {
+    transform: rotate(-180deg);
+  }
+
+  /* Main 2-Column Layout */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1.28fr 0.82fr;
+    gap: 16px;
+    align-items: stretch;
+  }
+  .side-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .card {
+    background: var(--surface);
+    backdrop-filter: blur(20px) saturate(1.25);
+    -webkit-backdrop-filter: blur(20px) saturate(1.25);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 20px 22px;
+    box-shadow: 0 20px 46px rgba(3, 6, 16, 0.38);
+  }
+
+  .w-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .w-tag {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: var(--accent-2);
+  }
+  .w-title {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    margin-top: 2px;
+  }
+
+  /* Calendar Card */
+  .cal-head-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .cal-btn {
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.18s ease, border-color 0.18s ease;
+  }
+  .cal-btn.is-icon {
+    width: 30px;
+    padding: 0;
+    font-size: 15px;
+  }
+  .cal-btn:hover {
+    background: rgba(255, 255, 255, 0.13);
+    border-color: var(--border-hover);
+  }
+
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .cal-dow {
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    padding-bottom: 4px;
+    letter-spacing: 0.5px;
+  }
+  .cal-day {
+    position: relative;
+    min-height: 54px;
+    padding: 6px 5px 5px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    background: rgba(255, 255, 255, 0.025);
+    border-radius: 12px;
+    font-family: inherit;
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    text-align: left;
+    overflow: hidden;
+    transition: background 0.18s ease, border-color 0.18s ease, transform 0.14s ease;
+  }
+  .cal-day:not(.is-empty) {
+    cursor: pointer;
+  }
+  .cal-day:not(.is-empty):hover,
+  .cal-day:not(.is-empty):focus-visible {
+    background: rgba(255, 255, 255, 0.10);
+    border-color: var(--border-hover);
+    transform: translateY(-1px);
+    outline: none;
+  }
+  .cal-day.is-empty {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .cal-day.is-today:not(.is-birthday):not(.is-has-hehe):not(.is-has-sultan):not(.is-has-both) {
+    border-color: rgba(140, 214, 255, 0.5);
+  }
+  .cal-day.is-has-hehe {
+    background: var(--hehe-bg);
+    border-color: var(--hehe-border);
+    color: var(--hehe-text);
+  }
+  .cal-day.is-has-sultan {
+    background: var(--sultan-bg);
+    border-color: var(--sultan-border);
+    color: var(--sultan-text);
+  }
+  .cal-day.is-has-both {
+    background: linear-gradient(135deg, rgba(16, 74, 58, 0.86) 0%, rgba(17, 42, 82, 0.84) 50%, rgba(196, 234, 255, 0.36) 100%);
+    border-color: var(--sultan-border);
+    color: var(--sultan-text);
+  }
+  .cal-day.is-next-target {
+    box-shadow: 0 0 0 1.5px var(--sultan-border), 0 0 16px rgba(190, 232, 255, 0.44);
+  }
+  .cal-day.is-has-hehe.is-next-target {
+    box-shadow: 0 0 0 1.5px var(--hehe-border), 0 0 16px rgba(60, 166, 133, 0.5);
+  }
+  .cal-day.is-birthday {
+    background: var(--accent);
+    border-color: transparent;
+    color: #11152A;
+    box-shadow: 0 0 18px rgba(240, 168, 232, 0.45);
+  }
+
+  .cal-day-top {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .cal-num {
+    font-size: 12.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  .cal-dots {
+    display: flex;
+    gap: 2.5px;
+    flex-shrink: 0;
+  }
+  .cal-d {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+  }
+  .cal-d.is-hehe {
+    background: var(--hehe-dot);
+    box-shadow: 0 0 0 1px rgba(212, 247, 234, 0.55);
+  }
+  .cal-d.is-sultan {
+    background: var(--sultan-dot);
+  }
+  .cal-day.is-birthday .cal-d {
+    background: rgba(17, 21, 42, 0.68);
+    box-shadow: none;
+  }
+
+  .cal-chip {
+    width: 100%;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: 0.92;
+  }
+
+  .cal-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* Countdown Card */
+  #countdown-widget.is-clickable {
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  }
+  #countdown-widget.is-clickable:hover {
+    background: var(--surface-hover);
+    border-color: var(--border-hover);
+    transform: translateY(-2px);
+  }
+  .w-icon-box {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: rgba(140, 214, 255, 0.14);
+    border: 1px solid rgba(140, 214, 255, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .hg-glass {
+    transform-origin: 18px 18px;
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #countdown-widget:hover .hg-glass {
+    transform: rotate(180deg);
+  }
+
+  .cd-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin: 4px 0 10px;
+  }
+  .cd-cell {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 9px 6px 7px;
+    text-align: center;
+  }
+  .cd-num {
+    font-size: 19px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    line-height: 1.1;
+  }
+  .cd-unit {
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .cd-sub {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* Upcoming List Card */
+  .upcoming-card {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .upcoming-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+    max-height: 250px;
+  }
+  .up-item {
+    width: 100%;
+    text-align: left;
+    font-family: inherit;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 9px 12px;
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    transition: background 0.18s ease, border-color 0.18s ease, transform 0.14s ease;
+  }
+  .up-item:hover {
+    background: rgba(255, 255, 255, 0.09);
+    border-color: var(--border-hover);
+    transform: translateY(-1px);
+  }
+  .up-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .up-date {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .up-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .up-comment {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .up-empty {
+    font-size: 13px;
+    color: var(--muted);
+    font-style: italic;
+    padding: 6px 0;
+  }
+
+  /* Day Modal */
+  #day-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(5, 8, 16, 0.74);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.24s ease;
+  }
+  #day-modal.is-open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .day-sheet {
+    position: relative;
+    width: 100%;
+    max-width: 460px;
+    max-height: 88vh;
+    overflow-y: auto;
+    background: var(--modal);
+    border: 1px solid var(--border-hover);
+    border-radius: 22px;
+    padding: 26px 26px 22px;
+    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.65);
+    transform: translateY(10px) scale(0.98);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #day-modal.is-open .day-sheet {
+    transform: translateY(0) scale(1);
+  }
+  .modal-close {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s ease, transform 0.2s ease;
+  }
+  .modal-close:hover {
+    background: rgba(255, 255, 255, 0.14);
+    transform: rotate(90deg);
+  }
+  .day-sheet h2 {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 22px;
+    margin: 6px 0 4px;
+  }
+  .day-sub {
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .day-events-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin: 14px 0;
+  }
+  .day-empty {
+    font-size: 13px;
+    color: var(--muted);
+    font-style: italic;
+    padding: 8px 0;
+  }
+  .day-event-item {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 10px 12px;
+  }
+  .day-ev-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .day-ev-badges {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .ev-badge {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .ev-badge.is-bday {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .ev-badge.is-hehe {
+    background: var(--hehe-surface);
+    border: 1px solid rgba(60, 166, 133, 0.55);
+    color: var(--hehe-text);
+  }
+  .ev-badge.is-sultan {
+    background: var(--sultan-surface);
+    border: 1px solid rgba(223, 244, 255, 0.6);
+    color: var(--sultan-text);
+  }
+  .ev-badge.is-cd {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--muted);
+    font-weight: 700;
+  }
+  .ev-del {
+    background: transparent;
+    border: 0;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 15px;
+    line-height: 1;
+    padding: 2px 5px;
+    border-radius: 6px;
+  }
+  .ev-del:hover {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.1);
+  }
+  .day-ev-title {
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .day-ev-comment {
+    font-size: 13px;
+    line-height: 1.48;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+
+  .day-form {
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .author-pills {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .author-pill input {
+    display: none;
+  }
+  .author-pill span {
+    display: inline-block;
+    padding: 5px 13px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  }
+  .author-pill input[value="Hehe"]:checked + span {
+    background: var(--hehe-surface);
+    border-color: var(--hehe-border);
+    color: var(--hehe-text);
+  }
+  .author-pill input[value="Sultan"]:checked + span {
+    background: var(--sultan-surface);
+    border-color: var(--sultan-border);
+    color: var(--sultan-text);
+  }
+  .day-input,
+  .day-textarea {
+    width: 100%;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--text);
+    padding: 9px 12px;
+    font-family: inherit;
+    font-size: 13.5px;
+    outline: none;
+    transition: border-color 0.2s ease, background 0.2s ease;
+  }
+  .day-input:focus,
+  .day-textarea:focus {
+    border-color: var(--border-hover);
+    background: rgba(255, 255, 255, 0.09);
+  }
+  .day-textarea {
+    resize: vertical;
+    min-height: 58px;
+  }
+  .day-form-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .day-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .day-check input {
+    accent-color: var(--accent-2);
+    width: 15px;
+    height: 15px;
+  }
+  .day-submit-btn {
+    background: var(--sultan-border);
+    color: #0B1326;
+    border: 0;
+    border-radius: 999px;
+    padding: 8px 16px;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.18s ease, filter 0.18s ease;
+  }
+  .day-submit-btn:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.06);
+  }
+
+  @media (max-width: 760px) {
+    .app-shell {
+      padding: 18px 14px 28px;
+      align-items: flex-start;
+    }
+    .main-grid {
+      grid-template-columns: 1fr;
+    }
+    .card {
+      padding: 16px 16px;
+    }
+    .cal-day {
+      min-height: 44px;
+      padding: 5px 4px 4px;
+      border-radius: 10px;
+    }
+    .cal-chip {
+      display: none;
+    }
+    .day-sheet {
+      padding: 22px 18px 20px;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="ambient-bg" aria-hidden="true"></div>
+
+<main class="app-shell">
+  <div class="board">
+    <header class="topbar">
+      <div class="brand">
+        <h1>Our Calendar</h1>
+        <span class="brand-sub">Shared plans &amp; notes</span>
+      </div>
+      <div class="topbar-right">
+        <span class="legend-pill is-hehe"><span class="legend-dot"></span>Hehe</span>
+        <span class="legend-pill is-sultan"><span class="legend-dot"></span>Sultan</span>
+        <button type="button" class="sync-btn" id="sync-btn" title="Refresh from Google Sheets">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M2.5 8a5.5 5.5 0 1 1 1.4 3.65M2.5 4.5v3.5H6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span id="sync-label">Sync</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="main-grid">
+      <!-- LEFT: SPACIOUS MONTH CALENDAR -->
+      <section class="card" aria-label="Shared Calendar">
+        <div class="w-head">
+          <div>
+            <div class="w-tag">Calendar</div>
+            <h2 class="w-title" id="cal-month-label">December 2026</h2>
+          </div>
+          <div class="cal-head-controls">
+            <button type="button" class="cal-btn" id="cal-today">Today</button>
+            <button type="button" class="cal-btn is-icon" id="cal-prev" aria-label="Previous month">&lsaquo;</button>
+            <button type="button" class="cal-btn is-icon" id="cal-next" aria-label="Next month">&rsaquo;</button>
+          </div>
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
+        <div class="cal-foot">
+          <span id="cal-foot-text">Tap any day to add a date or note</span>
+          <span id="cal-foot-count"></span>
+        </div>
+      </section>
+
+      <!-- RIGHT: COUNTDOWN + UPCOMING LIST -->
+      <div class="side-stack">
+        <section class="card" id="countdown-widget" aria-label="Next Upcoming Event Countdown">
+          <div class="w-head" style="margin-bottom:10px;">
+            <div>
+              <div class="w-tag">Next Up</div>
+              <h2 class="w-title" id="cd-title" style="font-size:18px;">Your Birthday</h2>
+            </div>
+            <div class="w-icon-box" aria-hidden="true">
+              <svg class="hg-glass" width="22" height="22" viewBox="0 0 36 36" fill="none">
+                <path d="M10 7h16M10 29h16" stroke="var(--text)" stroke-width="2" stroke-linecap="round"/>
+                <path d="M12 7c0 6 6 8.5 6 11s-6 5-6 11h12c0-6-6-8.5-6-11s6-5 6-11H12Z" fill="rgba(140,214,255,0.22)" stroke="var(--accent-2)" stroke-width="1.6" stroke-linejoin="round"/>
+              </svg>
+            </div>
+          </div>
+          <div class="cd-grid">
+            <div class="cd-cell"><div class="cd-num" id="cd-days">--</div><div class="cd-unit">DAYS</div></div>
+            <div class="cd-cell"><div class="cd-num" id="cd-hrs">--</div><div class="cd-unit">HRS</div></div>
+            <div class="cd-cell"><div class="cd-num" id="cd-min">--</div><div class="cd-unit">MIN</div></div>
+            <div class="cd-cell"><div class="cd-num" id="cd-sec">--</div><div class="cd-unit">SEC</div></div>
+          </div>
+          <div class="cd-sub" id="cd-sub">Click any calendar date to plan next</div>
+        </section>
+
+        <section class="card upcoming-card" aria-label="Upcoming Plans">
+          <div class="w-head" style="margin-bottom:10px;">
+            <div>
+              <div class="w-tag">Upcoming</div>
+              <h2 class="w-title" style="font-size:18px;">Planned Dates</h2>
+            </div>
+          </div>
+          <div class="upcoming-list" id="upcoming-list"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- DAY NOTES MODAL -->
+<div id="day-modal" role="dialog" aria-modal="true" aria-labelledby="day-modal-date" aria-hidden="true">
+  <div class="day-sheet">
+    <button type="button" class="modal-close" id="day-close" aria-label="Close date notes">&times;</button>
+    <div class="w-tag">Shared Calendar</div>
+    <h2 id="day-modal-date">December 18, 2026</h2>
+    <div class="day-sub">Add a date or note — synced automatically.</div>
+    <div class="day-events-list" id="day-events-list"></div>
+    <form class="day-form" id="day-form">
+      <div class="author-pills" role="radiogroup" aria-label="Author">
+        <label class="author-pill">
+          <input type="radio" name="day-author" id="author-hehe" value="Hehe" checked />
+          <span>Hehe</span>
+        </label>
+        <label class="author-pill">
+          <input type="radio" name="day-author" id="author-sultan" value="Sultan" />
+          <span>Sultan</span>
+        </label>
+      </div>
+      <input type="text" class="day-input" id="day-title-input" maxlength="80" placeholder="Event title (e.g. Back in Astana, Hangout)" required />
+      <textarea class="day-textarea" id="day-comment-input" maxlength="300" placeholder="Optional note, flight time, or idea..."></textarea>
+      <div class="day-form-foot">
+        <label class="day-check">
+          <input type="checkbox" id="day-countdown-check" checked />
+          <span>Count down to this</span>
+        </label>
+        <button type="submit" class="day-submit-btn">Add note</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+(function() {
+  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwMt9wxzimpuvzevsa2_osKKQcFLWZz9H2BAO60x8O7RkJRtOdTNBrzTPrNvHYQSzVR/exec";
+  const STORAGE_KEY = "shared_calendar_events_v1";
+  const AUTHOR_KEY = STORAGE_KEY + "_author";
+  const TZ_OFFSET = "+05:00";
+  const BDAY_DATE = "2026-12-18";
+
+  const params = new URLSearchParams(window.location.search);
+  const isDemoMode = params.get("demo") === "1";
+
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const DOWS = ["M", "T", "W", "T", "F", "S", "S"];
+
+  const calLabel = document.getElementById("cal-month-label");
+  const calGrid = document.getElementById("cal-grid");
+  const calPrev = document.getElementById("cal-prev");
+  const calNext = document.getElementById("cal-next");
+  const calToday = document.getElementById("cal-today");
+  const calFootText = document.getElementById("cal-foot-text");
+  const calFootCount = document.getElementById("cal-foot-count");
+
+  const syncBtn = document.getElementById("sync-btn");
+  const syncLabel = document.getElementById("sync-label");
+
+  const countdownWidget = document.getElementById("countdown-widget");
+  const cdTitle = document.getElementById("cd-title");
+  const cdDays = document.getElementById("cd-days");
+  const cdHrs = document.getElementById("cd-hrs");
+  const cdMin = document.getElementById("cd-min");
+  const cdSec = document.getElementById("cd-sec");
+  const cdSub = document.getElementById("cd-sub");
+  const upcomingList = document.getElementById("upcoming-list");
+
+  const dayModal = document.getElementById("day-modal");
+  const dayClose = document.getElementById("day-close");
+  const dayModalDate = document.getElementById("day-modal-date");
+  const dayEventsList = document.getElementById("day-events-list");
+  const dayForm = document.getElementById("day-form");
+  const dayTitleInput = document.getElementById("day-title-input");
+  const dayCommentInput = document.getElementById("day-comment-input");
+  const dayCountdownCheck = document.getElementById("day-countdown-check");
+  const authorHehe = document.getElementById("author-hehe");
+  const authorSultan = document.getElementById("author-sultan");
+
+  function pad2(n) {
+    return String(n).padStart(2, "0");
+  }
+  function makeDateKey(y, m, d) {
+    return String(y) + "-" + pad2(m) + "-" + pad2(d);
+  }
+  function formatPrettyDate(dateStr) {
+    const parts = dateStr.split("-");
+    if (parts.length !== 3) return dateStr;
+    return MONTHS[parseInt(parts[1], 10) - 1] + " " + parseInt(parts[2], 10) + ", " + parts[0];
+  }
+  function formatShortDate(dateStr) {
+    const parts = dateStr.split("-");
+    if (parts.length !== 3) return dateStr;
+    return MONTHS[parseInt(parts[1], 10) - 1].slice(0, 3) + " " + parseInt(parts[2], 10);
+  }
+  function escapeHtml(s) {
+    return String(s || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  const DEMO_EVENTS = [
+    {
+      id: "demo_1",
+      date: "2027-01-14",
+      author: "Hehe",
+      title: "Back in Astana!",
+      comment: "Landing in the evening.",
+      countdown: true,
+      created_at: "2026-12-12T10:00:00Z",
+    },
+    {
+      id: "demo_2",
+      date: "2027-01-18",
+      author: "Sultan",
+      title: "Birthday Hangout",
+      comment: "Keeping the evening free for celebrating properly.",
+      countdown: true,
+      created_at: "2026-12-12T10:05:00Z",
+    },
+  ];
+
+  function loadLocalEvents() {
+    if (isDemoMode) return DEMO_EVENTS.map((e) => Object.assign({}, e));
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      const arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) {
+      return [];
+    }
+  }
+  function saveLocalEvents(list) {
+    if (isDemoMode) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    } catch (_) {}
+  }
+  function loadSavedAuthor() {
+    try {
+      const a = localStorage.getItem(AUTHOR_KEY);
+      if (a === "Sultan" && authorSultan) authorSultan.checked = true;
+      else if (authorHehe) authorHehe.checked = true;
+    } catch (_) {}
+  }
+  loadSavedAuthor();
+
+  const nowObj = new Date();
+  const TODAY_KEY = makeDateKey(nowObj.getFullYear(), nowObj.getMonth() + 1, nowObj.getDate());
+  let calYear = nowObj.getFullYear();
+  let calMonth = nowObj.getMonth() + 1;
+  const monthParam = params.get("month");
+  if (monthParam && /^\d{4}-\d{2}$/.test(monthParam)) {
+    const mp = monthParam.split("-");
+    calYear = parseInt(mp[0], 10);
+    calMonth = parseInt(mp[1], 10);
+  }
+
+  let calendarEvents = loadLocalEvents();
+  let activeDayKey = null;
+  let activeTarget = null;
+
+  function setSyncState(text, spinning) {
+    if (syncLabel) syncLabel.textContent = text;
+    if (syncBtn) syncBtn.classList.toggle("is-spinning", Boolean(spinning));
+  }
+  setSyncState(isDemoMode ? "Demo preview" : "Syncing...", false);
+
+  function buildUpcomingList() {
+    const now = Date.now();
+    const list = [];
+
+    const bStart = Date.parse(BDAY_DATE + "T00:00:00" + TZ_OFFSET);
+    const bEnd = Date.parse(BDAY_DATE + "T23:59:59" + TZ_OFFSET);
+    if (!isNaN(bStart) && bEnd > now) {
+      list.push({
+        id: "__bday__",
+        date: BDAY_DATE,
+        author: "18.12",
+        title: "Your Birthday",
+        comment: "Happy Birthday!",
+        countdown: true,
+        startMs: bStart,
+        endMs: bEnd,
+        pinned: true,
+      });
+    }
+
+    calendarEvents.forEach((ev) => {
+      if (!ev || !ev.date) return;
+      const sMs = Date.parse(ev.date + "T00:00:00" + TZ_OFFSET);
+      const eMs = Date.parse(ev.date + "T23:59:59" + TZ_OFFSET);
+      if (!isNaN(sMs) && eMs > now) {
+        list.push(Object.assign({}, ev, { startMs: sMs, endMs: eMs }));
+      }
+    });
+
+    list.sort((a, b) => a.startMs - b.startMs);
+    return list;
+  }
+
+  function computeClosestTarget() {
+    const upcoming = buildUpcomingList().filter((item) => item.countdown);
+    return upcoming.length > 0 ? upcoming[0] : null;
+  }
+
+  function updateCountdown() {
+    activeTarget = computeClosestTarget();
+    if (!activeTarget) {
+      cdTitle.textContent = "No Upcoming Date";
+      cdDays.textContent = "--";
+      cdHrs.textContent = "--";
+      cdMin.textContent = "--";
+      cdSec.textContent = "--";
+      cdSub.textContent = "Click any calendar date to plan next";
+      countdownWidget.classList.remove("is-clickable");
+      return;
+    }
+
+    countdownWidget.classList.add("is-clickable");
+    const diff = activeTarget.startMs - Date.now();
+    if (diff <= 0) {
+      cdTitle.textContent = activeTarget.title;
+      cdDays.textContent = "00";
+      cdHrs.textContent = "00";
+      cdMin.textContent = "00";
+      cdSec.textContent = "00";
+      cdSub.textContent = "It’s today! · " + formatShortDate(activeTarget.date);
+      return;
+    }
+
+    cdTitle.textContent = "Until " + activeTarget.title;
+    const totalSec = Math.floor(diff / 1000);
+    cdDays.textContent = String(Math.floor(totalSec / 86400)).padStart(2, "0");
+    cdHrs.textContent = pad2(Math.floor((totalSec % 86400) / 3600));
+    cdMin.textContent = pad2(Math.floor((totalSec % 3600) / 60));
+    cdSec.textContent = pad2(totalSec % 60);
+    cdSub.textContent = activeTarget.author + " · " + formatPrettyDate(activeTarget.date);
+  }
+
+  function renderUpcoming() {
+    const upcoming = buildUpcomingList();
+    if (upcoming.length === 0) {
+      upcomingList.innerHTML = '<div class="up-empty">Nothing planned yet — click a day on the calendar to add one.</div>';
+      return;
+    }
+    upcomingList.innerHTML = upcoming.map((ev) => {
+      const badgeCls = ev.pinned ? "ev-badge is-bday" : ev.author === "Sultan" ? "ev-badge is-sultan" : "ev-badge is-hehe";
+      const commentHtml = ev.comment ? '<div class="up-comment">' + escapeHtml(ev.comment) + '</div>' : "";
+      return (
+        '<button type="button" class="up-item" data-jump-date="' + escapeHtml(ev.date) + '">' +
+          '<div class="up-top">' +
+            '<span class="up-date">' + escapeHtml(formatShortDate(ev.date)) + '</span>' +
+            '<span class="' + badgeCls + '">' + escapeHtml(ev.author) + '</span>' +
+          '</div>' +
+          '<div class="up-title">' + escapeHtml(ev.title) + '</div>' +
+          commentHtml +
+        '</button>'
+      );
+    }).join("");
+  }
+
+  function renderCalendar() {
+    activeTarget = computeClosestTarget();
+    calLabel.textContent = MONTHS[calMonth - 1] + " " + calYear;
+    const firstDow = (new Date(calYear, calMonth - 1, 1).getDay() + 6) % 7;
+    const daysInMonth = new Date(calYear, calMonth, 0).getDate();
+
+    const byDate = {};
+    calendarEvents.forEach((ev) => {
+      if (!ev || !ev.date) return;
+      if (!byDate[ev.date]) byDate[ev.date] = [];
+      byDate[ev.date].push(ev);
+    });
+
+    let htmlStr = DOWS.map((d) => '<div class="cal-dow">' + d + '</div>').join("");
+    for (let i = 0; i < firstDow; i++) {
+      htmlStr += '<div class="cal-day is-empty"></div>';
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateKey = makeDateKey(calYear, calMonth, d);
+      const list = byDate[dateKey] || [];
+      const hasHehe = list.some((e) => e.author !== "Sultan");
+      const hasSultan = list.some((e) => e.author === "Sultan");
+      const isBday = dateKey === BDAY_DATE;
+      const isNext = Boolean(activeTarget && activeTarget.date === dateKey && !isBday);
+
+      const classes = ["cal-day"];
+      if (dateKey === TODAY_KEY) classes.push("is-today");
+      if (isBday) {
+        classes.push("is-birthday");
+      } else {
+        if (hasHehe && hasSultan) classes.push("is-has-both");
+        else if (hasHehe) classes.push("is-has-hehe");
+        else if (hasSultan) classes.push("is-has-sultan");
+        if (isNext) classes.push("is-next-target");
+      }
+
+      let dotsHtml = "";
+      if (list.length > 0) {
+        dotsHtml = '<span class="cal-dots">';
+        if (hasHehe) dotsHtml += '<span class="cal-d is-hehe"></span>';
+        if (hasSultan) dotsHtml += '<span class="cal-d is-sultan"></span>';
+        dotsHtml += '</span>';
+      }
+
+      const chipText = list.length > 0 ? list[0].title : (isBday ? "Birthday" : "");
+      const chipHtml = chipText ? '<span class="cal-chip">' + escapeHtml(chipText) + '</span>' : "";
+
+      htmlStr += (
+        '<button type="button" class="' + classes.join(" ") + '" data-date="' + dateKey + '" aria-label="' + formatPrettyDate(dateKey) + '">' +
+          '<span class="cal-day-top"><span class="cal-num">' + d + '</span>' + dotsHtml + '</span>' +
+          chipHtml +
+        '</button>'
+      );
+    }
+    calGrid.innerHTML = htmlStr;
+
+    const monthPrefix = String(calYear) + "-" + pad2(calMonth) + "-";
+    const monthCount = calendarEvents.filter((e) => e.date && e.date.startsWith(monthPrefix)).length;
+    calFootText.textContent = "Tap any day to add a date or note";
+    calFootCount.textContent = monthCount > 0 ? (monthCount + (monthCount === 1 ? " note this month" : " notes this month")) : "";
+  }
+
+  function renderDayModalEvents() {
+    if (!activeDayKey) return;
+    const items = [];
+    if (activeDayKey === BDAY_DATE) {
+      items.push({
+        id: "__bday__",
+        author: "18.12",
+        title: "Your Birthday",
+        comment: "Happy Birthday!",
+        countdown: true,
+        pinned: true,
+      });
+    }
+    calendarEvents.forEach((ev) => {
+      if (ev.date === activeDayKey) items.push(ev);
+    });
+
+    if (items.length === 0) {
+      dayEventsList.innerHTML = '<div class="day-empty">No notes on this date yet — add one below.</div>';
+      return;
+    }
+
+    dayEventsList.innerHTML = items.map((ev) => {
+      const badgeCls = ev.pinned ? "ev-badge is-bday" : ev.author === "Sultan" ? "ev-badge is-sultan" : "ev-badge is-hehe";
+      const cdTag = ev.countdown ? '<span class="ev-badge is-cd">Countdown</span>' : "";
+      const delBtn = ev.pinned ? "" : '<button type="button" class="ev-del" data-del-id="' + escapeHtml(ev.id) + '" aria-label="Delete note">&times;</button>';
+      const commentHtml = ev.comment ? '<div class="day-ev-comment">' + escapeHtml(ev.comment) + '</div>' : "";
+      return (
+        '<div class="day-event-item">' +
+          '<div class="day-ev-top">' +
+            '<div class="day-ev-badges"><span class="' + badgeCls + '">' + escapeHtml(ev.author) + '</span>' + cdTag + '</div>' +
+            delBtn +
+          '</div>' +
+          '<div class="day-ev-title">' + escapeHtml(ev.title) + '</div>' +
+          commentHtml +
+        '</div>'
+      );
+    }).join("");
+  }
+
+  function openDayModal(dateKey) {
+    activeDayKey = dateKey;
+    const parts = dateKey.split("-");
+    if (parts.length === 3) {
+      calYear = parseInt(parts[0], 10);
+      calMonth = parseInt(parts[1], 10);
+      renderCalendar();
+    }
+    dayModalDate.textContent = formatPrettyDate(dateKey);
+    renderDayModalEvents();
+    dayModal.classList.add("is-open");
+    dayModal.setAttribute("aria-hidden", "false");
+    if (dayTitleInput) dayTitleInput.focus();
+  }
+
+  function closeDayModal() {
+    dayModal.classList.remove("is-open");
+    dayModal.setAttribute("aria-hidden", "true");
+    activeDayKey = null;
+  }
+
+  function refreshAll() {
+    updateCountdown();
+    renderCalendar();
+    renderUpcoming();
+    if (activeDayKey) renderDayModalEvents();
+  }
+
+  calGrid.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-date]");
+    if (btn) openDayModal(btn.getAttribute("data-date"));
+  });
+  calPrev.addEventListener("click", () => {
+    calMonth -= 1;
+    if (calMonth < 1) { calMonth = 12; calYear -= 1; }
+    renderCalendar();
+  });
+  calNext.addEventListener("click", () => {
+    calMonth += 1;
+    if (calMonth > 12) { calMonth = 1; calYear += 1; }
+    renderCalendar();
+  });
+  calToday.addEventListener("click", () => {
+    calYear = nowObj.getFullYear();
+    calMonth = nowObj.getMonth() + 1;
+    renderCalendar();
+  });
+  countdownWidget.addEventListener("click", () => {
+    if (activeTarget && activeTarget.date) openDayModal(activeTarget.date);
+  });
+  upcomingList.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-jump-date]");
+    if (btn) openDayModal(btn.getAttribute("data-jump-date"));
+  });
+
+  dayClose.addEventListener("click", closeDayModal);
+  dayModal.addEventListener("click", (e) => {
+    if (e.target === dayModal) closeDayModal();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && dayModal.classList.contains("is-open")) closeDayModal();
+  });
+
+  async function syncPost(payload) {
+    if (!APPS_SCRIPT_URL || isDemoMode) return;
+    try {
+      setSyncState("Saving...", true);
+      const res = await fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      setSyncState(data && data.ok ? "Synced" : "Saved locally", false);
+    } catch (_) {
+      setSyncState("Saved locally", false);
+    }
+  }
+
+  async function syncPull() {
+    if (!APPS_SCRIPT_URL || isDemoMode) return;
+    try {
+      setSyncState("Syncing...", true);
+      const res = await fetch(APPS_SCRIPT_URL);
+      const data = await res.json();
+      if (data && data.ok && Array.isArray(data.events)) {
+        calendarEvents = data.events;
+        saveLocalEvents(calendarEvents);
+        refreshAll();
+        setSyncState("Synced", false);
+      } else {
+        setSyncState("Local cache", false);
+      }
+    } catch (_) {
+      setSyncState("Local cache", false);
+    }
+  }
+
+  if (syncBtn) {
+    syncBtn.addEventListener("click", () => {
+      if (!isDemoMode) syncPull();
+    });
+  }
+
+  dayForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!activeDayKey) return;
+    const title = dayTitleInput.value.trim();
+    const comment = dayCommentInput.value.trim();
+    if (!title) return;
+
+    const author = authorSultan.checked ? "Sultan" : "Hehe";
+    try { localStorage.setItem(AUTHOR_KEY, author); } catch (_) {}
+
+    const newEv = {
+      id: "ev_" + Date.now() + "_" + Math.floor(Math.random() * 10000),
+      date: activeDayKey,
+      author: author,
+      title: title,
+      comment: comment,
+      countdown: Boolean(dayCountdownCheck.checked),
+      created_at: new Date().toISOString(),
+    };
+    calendarEvents.push(newEv);
+    saveLocalEvents(calendarEvents);
+    dayTitleInput.value = "";
+    dayCommentInput.value = "";
+    refreshAll();
+    closeDayModal();
+    syncPost({ action: "add", event: newEv });
+  });
+
+  dayEventsList.addEventListener("click", (e) => {
+    const delBtn = e.target.closest("[data-del-id]");
+    if (!delBtn) return;
+    const delId = delBtn.getAttribute("data-del-id");
+    calendarEvents = calendarEvents.filter((ev) => ev.id !== delId);
+    saveLocalEvents(calendarEvents);
+    refreshAll();
+    syncPost({ action: "delete", id: delId });
+  });
+
+  refreshAll();
+  setInterval(updateCountdown, 1000);
+  syncPull();
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) syncPull();
+  });
+})();
+</script>
+</body>
+</html>
