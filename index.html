@@ -768,7 +768,38 @@
       padding: 22px 18px 20px;
     }
   }
+  /* Telegram fullscreen */
+  html.tg { --tg-top: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px)); --tg-bottom: var(--tg-safe-area-inset-bottom, 0px); }
+  html.tg .app-shell { padding-top: calc(14px + var(--tg-top)); padding-bottom: calc(24px + var(--tg-bottom)); }
+  html.tg #day-modal { padding-top: calc(16px + var(--tg-top)); padding-bottom: calc(16px + var(--tg-bottom)); }
+  html.tg .day-sheet { max-height: 100%; }
 </style>
+<script>
+/* Inside Telegram on a phone: open fullscreen and leave room for the notch and Telegram's own buttons. Does nothing in a browser. */
+(() => {
+  const launch = new URLSearchParams(location.hash.slice(1)), phone = /^(android|ios)/.test(launch.get('tgWebAppPlatform') || '');
+  if (!phone) return;
+  const s = document.createElement('script');
+  s.src = 'https://telegram.org/js/telegram-web-app.js';
+  s.onload = () => {
+    const app = window.Telegram && window.Telegram.WebApp;
+    if (!app) return;
+    const go = f => { try { f(); } catch (_) {} };
+    const fit = () => dispatchEvent(new Event('resize'));
+    document.documentElement.classList.add('tg');
+    go(() => app.ready());
+    go(() => app.expand());
+    go(() => { app.setHeaderColor('#0B1020'); app.setBackgroundColor('#0B1020'); });
+    if (app.isVersionAtLeast('7.7')) go(() => app.disableVerticalSwipes());
+    if (app.isVersionAtLeast('8.0')) {
+      ['fullscreenChanged', 'safeAreaChanged', 'contentSafeAreaChanged'].forEach(n => go(() => app.onEvent(n, () => setTimeout(fit, 50))));
+      if (!app.isFullscreen) go(() => app.requestFullscreen());
+    }
+    fit();
+  };
+  document.head.appendChild(s);
+})();
+</script>
 </head>
 <body>
 <div class="ambient-bg" aria-hidden="true"></div>
