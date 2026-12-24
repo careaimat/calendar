@@ -1279,16 +1279,81 @@
     if (e.key === "Escape" && dayModal.classList.contains("is-open")) closeDayModal();
   });
 
+  // ===== SHEET ACCESS KEY (kept on this phone; handed out once the spider's name is accepted) =====
+  const ACCESS_STORE = "shared_calendar_key_v1";
+  const SPIDER_STORE = "kallisti_unlock_key_v1";
+  let accessMemo = "";
+  function readStore(k) { try { return localStorage.getItem(k) || ""; } catch (_) { return ""; } }
+  function getAccessKey() { return accessMemo || readStore(ACCESS_STORE); }
+  function keepAccessKey(k) { accessMemo = k; try { localStorage.setItem(ACCESS_STORE, k); } catch (_) {} }
+  async function sheetPost(payload) {
+    const key = getAccessKey();
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(key ? Object.assign({}, payload, { access_key: key }) : payload),
+    });
+    return res.json();
+  }
+  // Returns "ok", "wrong" or "wait"
+  async function askForAccess(name) {
+    const data = await sheetPost({ action: "kallisti_unlock", key: name });
+    if (data && data.ok) { if (data.access_key) keepAccessKey(data.access_key); return "ok"; }
+    return data && data.error === "too_many" ? "wait" : "wrong";
+  }
+  async function sheetCall(payload) {
+    let data = await sheetPost(payload);
+    if (data && data.error === "locked" && readStore(SPIDER_STORE) && (await askForAccess(readStore(SPIDER_STORE))) === "ok") data = await sheetPost(payload);
+    return data;
+  }
+  async function sheetLoad(action, query) {
+    if (!getAccessKey()) {
+      const data = await (await fetch(APPS_SCRIPT_URL + query)).json();
+      if (!data || data.error !== "locked") return data;
+    }
+    const data = await sheetCall({ action: action });
+    if (data && data.error === "Unknown action") return (await fetch(APPS_SCRIPT_URL + query)).json();   // backend not updated yet
+    return data;
+  }
+
+  // Shown once on a phone that does not have the key yet
+  let accessAsk = null;
+  function openAccessAsk(resend) {
+    if (accessAsk) { if (resend) accessAsk.resend.push(resend); return; }
+    const box = document.createElement("form");
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-label", "Unlock the calendar");
+    box.style.cssText = "position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:9999;width:min(380px,calc(100% - 32px));padding:18px;border-radius:18px;background:#0f2436;color:#eef8ff;border:1px solid rgba(223,244,255,.35);box-shadow:0 18px 50px rgba(0,0,0,.55);font:500 16px/1.4 inherit";
+    box.innerHTML = '<div style="font-weight:600;margin-bottom:10px">What’s the name of the spider?</div><div style="display:flex;gap:8px"><input type="text" autocomplete="off" required aria-label="Name of the spider" style="flex:1;min-width:0;height:46px;padding:0 14px;border-radius:12px;border:1px solid rgba(223,244,255,.35);background:#08182a;color:inherit;font:inherit"><button type="submit" style="height:46px;padding:0 18px;border:0;border-radius:12px;background:#dff4ff;color:#0f2436;font:inherit;font-weight:600">Unlock</button></div><div role="status" style="font-size:14px;margin-top:8px">This phone will remember it.</div>';
+    document.body.appendChild(box);
+    accessAsk = { resend: resend ? [resend] : [] };
+    const input = box.querySelector("input"), note = box.querySelector("[role=status]"), btn = box.querySelector("button");
+    box.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      btn.disabled = true;
+      note.textContent = "Checking...";
+      let result = "error";
+      try { result = await askForAccess(input.value.trim()); } catch (_) {}
+      btn.disabled = false;
+      if (result !== "ok") {
+        note.textContent = result === "wait" ? "Too many wrong tries. Please try again in an hour." : result === "wrong" ? "Not quite that spider. Try another spelling." : "Could not reach the calendar. Try again in a second.";
+        input.select();
+        return;
+      }
+      const list = accessAsk.resend;
+      accessAsk = null;
+      box.remove();
+      for (const payload of list) await syncPost(payload);
+      syncPull();
+    });
+  }
+
   async function syncPost(payload) {
     if (!APPS_SCRIPT_URL || isDemoMode) return;
     try {
       setSyncState("Saving...", true);
-      const res = await fetch(APPS_SCRIPT_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
+      const data = await sheetCall(payload);
+      if (data && data.error === "locked") openAccessAsk(payload);
       setSyncState(data && data.ok ? "Synced" : "Saved locally", false);
     } catch (_) {
       setSyncState("Saved locally", false);
@@ -1299,14 +1364,14 @@
     if (!APPS_SCRIPT_URL || isDemoMode) return;
     try {
       setSyncState("Syncing...", true);
-      const res = await fetch(APPS_SCRIPT_URL);
-      const data = await res.json();
+      const data = await sheetLoad("list", "");
       if (data && data.ok && Array.isArray(data.events)) {
         calendarEvents = data.events;
         saveLocalEvents(calendarEvents);
         refreshAll();
         setSyncState("Synced", false);
       } else {
+        if (data && data.error === "locked") openAccessAsk(null);
         setSyncState("Local cache", false);
       }
     } catch (_) {
