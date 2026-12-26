@@ -610,7 +610,12 @@ html.tg .sheet { max-height: calc(100% - 20px - var(--tg-top)); } html.tg .scrol
       if (t) anim(t, [{ transform: 'translateY(-26px) rotate(-14deg)', opacity: 0 }, { transform: 'rotate(9deg)', opacity: 1, offset: .3 }, { transform: 'rotate(-5deg)', offset: .5 }, { transform: 'rotate(2.5deg)', offset: .7 }, { transform: 'rotate(-1deg)', offset: .86 }, { transform: 'none' }], { duration: 1100, easing: 'ease-in-out' }); });
   });
 
-  let timer = 0, last = null;
+  let timer = 0, settleTimer = 0, last = null;
+  function armSettle() {
+    clearTimeout(settleTimer);
+    const soon = read(K_QUEUE).filter(undoable).reduce((m, o) => Math.min(m, o.after), Infinity);
+    if (soon < Infinity) settleTimer = setTimeout(() => { settle(); armSettle(); }, Math.max(0, soon - Date.now()) + 60);
+  }
   $('notes').addEventListener('click', e => {
     const b = e.target.closest('[data-del]'); if (!b) return; const id = b.dataset.del, ev = events.find(x => x.id === id); if (!ev) return;
     const li = b.closest('.note'), ghost = li.cloneNode(true), box = li.getBoundingClientRect(), sb = sheet.getBoundingClientRect();
@@ -618,10 +623,11 @@ html.tg .sheet { max-height: calc(100% - 20px - var(--tg-top)); } html.tg .scrol
     ghost.style.cssText = 'position:absolute;margin:0;list-style:none;pointer-events:none;left:' + (box.left - sb.left) + 'px;top:' + (box.top - sb.top) + 'px;width:' + box.width + 'px'; ghost.setAttribute('aria-hidden', 'true');
     if (!reduced.matches) { sheet.append(ghost); const a = anim(ghost, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(190px) rotate(9deg)', opacity: 0 }], { duration: 480, easing: 'cubic-bezier(.5,0,.9,.6)' }); if (a) a.onfinish = () => ghost.remove(); else ghost.remove(); }
     last = id; $('toast-text').textContent = 'Deleted “' + text(ev.title) + '”'; toast.hidden = false; clearTimeout(timer);
-    timer = setTimeout(() => { toast.hidden = true; last = null; settle(); }, C.undoSeconds*1000 + 60);
+    timer = setTimeout(() => { toast.hidden = true; last = null; }, C.undoSeconds*1000 + 60);
+    armSettle();
   });
   function settle() { if (DEMO) { const g = read(K_QUEUE).filter(o => !undoable(o)).map(o => o.id); mem[K_EVENTS] = mem[K_EVENTS].filter(e => !g.includes(e.id)); mem[K_QUEUE] = read(K_QUEUE).filter(undoable); return; } sync(false); }
-  $('undo').onclick = () => { if (!last) return; dequeue('delete', last); last = null; clearTimeout(timer); toast.hidden = true; refresh(); if (dlg.open) sheet.focus(); };
+  $('undo').onclick = () => { if (!last) return; dequeue('delete', last); last = null; clearTimeout(timer); toast.hidden = true; refresh(); if (dlg.open) sheet.focus(); if (read(K_QUEUE).some(o => o.op === 'delete' && !undoable(o))) settle(); armSettle(); };
 
   /* ───────────── input ───────────── */
   let swiped = 0;
