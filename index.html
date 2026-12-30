@@ -269,6 +269,13 @@ html.tg .sheet { max-height: calc(100% - 20px - var(--tg-top)); } html.tg .scrol
       ['fullscreenChanged', 'safeAreaChanged', 'contentSafeAreaChanged'].forEach(n => go(() => app.onEvent(n, () => setTimeout(fit, 50))));
       if (!app.isFullscreen) go(() => app.requestFullscreen());
     }
+    // A light tap for opening a day and for Undo, a firmer one for saving and deleting
+    const buzz = (f, kind) => go(() => app.HapticFeedback[f](kind));
+    document.addEventListener('click', e => {
+      if (e.target.closest('[data-del]')) buzz('impactOccurred', 'medium');
+      else if (e.target.closest('#undo, #grid [data-date]')) buzz('impactOccurred', 'light');
+    }, true);
+    document.addEventListener('submit', e => { if (e.target.id === 'form' && document.getElementById('title').value.trim()) buzz('notificationOccurred', 'success'); }, true);
     fit();
   };
   document.head.appendChild(s);
